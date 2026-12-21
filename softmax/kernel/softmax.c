@@ -23,8 +23,10 @@ inline float expth (float x) {
 
 // RVV Taylor expansion N=3
 void softmax_vec3(float* in, float* out, float* buf, int N) {
+    if (N <= 0) return;
+
     size_t avl = MAX_AVL; // for VLEN=4096, avl = 128 at most
-    size_t vl;
+    size_t vl = __riscv_vsetvl_e32m1(avl); //SEW=32, LMUL=1
     vfloat32m1_t num_v;
     vfloat32m1_t buf_v;
     vfloat32m1_t res_v;
@@ -36,24 +38,21 @@ void softmax_vec3(float* in, float* out, float* buf, int N) {
     float* in_ptr = in;
     float* out_ptr = out;
     float* buf_ptr = buf;
-    int tra_size = .0f;
+    int tra_size = 0;
 
     // set Taylor series settings, make then constant vector
     vfloat32m1_t zero_v = __riscv_vfmv_v_f_f32m1(.0f, vl);
     vfloat32m1_t one_v = __riscv_vfmv_v_f_f32m1(1.0f, vl); // T0 and T1 = vec of 1.0 
     vfloat32m1_t T2_v = __riscv_vfmv_v_f_f32m1(T2, vl);
     vfloat32m1_t T3_v = __riscv_vfmv_v_f_f32m1(T3, vl);
-    vfloat32m1_t T4_v = __riscv_vfmv_v_f_f32m1(T4, vl);
-    vfloat32m1_t T5_v = __riscv_vfmv_v_f_f32m1(T5, vl);
 
     // Step 1, exp(x) save to buffer array
     //         , sum saved to sum_s
- 
-    // set vector settings
-    vl = __riscv_vsetvl_e32m1(avl); //SEW=32, LMUL=1
 
     while(tra_size < N)
     {
+        size_t rem = (size_t)(N - tra_size);
+        vl = __riscv_vsetvl_e32m1(rem < avl ? rem : avl);
         // from input array load 128 to vector register
         num_v = __riscv_vle32_v_f32m1(in_ptr, vl); // input value
         buf_v = __riscv_vle32_v_f32m1(in_ptr, vl); // sum for poly result
@@ -90,6 +89,8 @@ void softmax_vec3(float* in, float* out, float* buf, int N) {
     buf_ptr = buf; //reset
     while (tra_size < N)
     {
+        size_t rem = (size_t)(N - tra_size);
+        vl = __riscv_vsetvl_e32m1(rem < avl ? rem : avl);
 
         // load from buffer
         num_v = __riscv_vle32_v_f32m1(buf_ptr, vl);
@@ -109,8 +110,10 @@ void softmax_vec3(float* in, float* out, float* buf, int N) {
 
 // RVV Taylor expansion N=5
 void softmax_vec5(float* in, float* out, float* buf, int N) {
+    if (N <= 0) return;
+
     size_t avl = MAX_AVL; // for VLEN=4096, avl = 128 at most
-    size_t vl;
+    size_t vl = __riscv_vsetvl_e32m1(avl); //SEW=32, LMUL=1
     vfloat32m1_t num_v;
     vfloat32m1_t buf_v;
     vfloat32m1_t res_v;
@@ -122,7 +125,7 @@ void softmax_vec5(float* in, float* out, float* buf, int N) {
     float* in_ptr = in;
     float* out_ptr = out;
     float* buf_ptr = buf;
-    int tra_size = .0f;
+    int tra_size = 0;
 
     // set Taylor series settings, make then constant vector
     vfloat32m1_t zero_v = __riscv_vfmv_v_f_f32m1(.0f, vl);
@@ -134,12 +137,11 @@ void softmax_vec5(float* in, float* out, float* buf, int N) {
 
     // Step 1, exp(x) save to buffer array
     //         , sum saved to sum_s
- 
-    // set vector settings
-    vl = __riscv_vsetvl_e32m1(avl); //SEW=32, LMUL=1
 
     while(tra_size < N)
     {
+        size_t rem = (size_t)(N - tra_size);
+        vl = __riscv_vsetvl_e32m1(rem < avl ? rem : avl);
         // from input array load 128 to vector register
         num_v = __riscv_vle32_v_f32m1(in_ptr, vl); // input value
         buf_v = __riscv_vle32_v_f32m1(in_ptr, vl); // sum for poly result
@@ -183,6 +185,8 @@ void softmax_vec5(float* in, float* out, float* buf, int N) {
     buf_ptr = buf; //reset
     while (tra_size < N)
     {
+        size_t rem = (size_t)(N - tra_size);
+        vl = __riscv_vsetvl_e32m1(rem < avl ? rem : avl);
 
         // load from buffer
         num_v = __riscv_vle32_v_f32m1(buf_ptr, vl);
